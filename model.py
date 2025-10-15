@@ -5,6 +5,7 @@ import re
 import json
 import hashlib
 from datetime import datetime
+import base64
 
 # Fix SSL certificate issues
 os.environ.pop('SSL_CERT_FILE', None)
@@ -17,6 +18,16 @@ try:
 except ImportError as e:
     print(f"❌ Failed to import Gradio: {e}")
     sys.exit(1)
+
+# =========================
+# Base64 Image Function
+# =========================
+def get_base64_image(image_path):
+    with open(image_path, "rb") as img_file:
+        return base64.b64encode(img_file.read()).decode()
+
+# Load the image
+image_base64 = get_base64_image("static/images/medmind.jpg")
 
 # =========================
 # Enhanced Translation Setup
@@ -88,7 +99,7 @@ except Exception:
     symptom_checker = MockPipe()
 
 # =========================
-# User Session Management (Same as before)
+# User Session Management
 # =========================
 class UserSession:
     def __init__(self):
@@ -152,11 +163,7 @@ class UserSession:
 
 session_manager = UserSession()
 
-# =========================
-# [All your existing medical functionality code stays EXACTLY the same]
-# =========================
-
-# Enhanced Medical Question Flow (Same as before - preserving all functionality)
+# Enhanced Medical Question Flow
 SYMPTOM_QUESTIONS = {
     "chest": [
         "Is the chest pain sharp, stabbing, crushing, or like pressure?",
@@ -314,7 +321,7 @@ def clean_text(text: str):
     for irr in irrelevant_terms:
         if irr in text_lower:
             return None
-
+    
     condition_map = {
         "indigestion": "Indigestion", "gastritis": "Stomach inflammation",
         "dyspepsia": "Indigestion", "abdominal": "Abdominal pain",
@@ -449,7 +456,7 @@ def format_condition_display(conditions: list, symptom: str, additional_symptoms
               "Always consult qualified healthcare professionals for accurate medical advice.")
     return reply
 
-# Conversation State Management (Same as before)
+# Conversation State Management
 conversation_state = {
     "stage": "start",
     "symptom": "",
@@ -482,13 +489,13 @@ def is_new_symptom_request(message: str):
     ]
     return any(k in message.lower() for k in symptom_keywords)
 
-# Original Advanced Chat Functionality (Same as before)
+# Original Advanced Chat Functionality
 def chat_predict_with_auto_translation(message, history):
     """Original advanced chat functionality with intelligent medical conversation flow"""
     global conversation_state, USER_PREFERRED_LANGUAGE
     user_msg = message.strip()
     english_msg = translate_from_user_language(user_msg, USER_PREFERRED_LANGUAGE)
-
+    
     if conversation_state["stage"] == "predict":
         restart_keywords = ["new", "another", "different", "start over", "reset"]
         if is_new_symptom_request(english_msg) or any(k in english_msg.lower() for k in restart_keywords):
@@ -559,11 +566,11 @@ user_data = {
     "conversation_stage": "start",
     "questions_asked": [],
     "answers_given": [],
-    "current_page": "welcome"  # NEW: Start with welcome page
+    "current_page": "welcome"
 }
 
 # =========================
-# Navigation Functions - UPDATED for welcome page
+# Navigation Functions
 # =========================
 def go_to_landing():
     user_data["current_page"] = "landing"
@@ -614,7 +621,7 @@ def enter_age(age):
     except (ValueError, TypeError):
         return "Please enter a valid number for age", gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), gr.update(visible=True), gr.update(visible=False), gr.update(visible=False)
 
-# Back navigation functions - UPDATED for welcome page
+# Back navigation functions
 def go_back_to_welcome():
     user_data["current_page"] = "welcome"
     return gr.update(visible=True), gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), gr.update(visible=False)
@@ -639,7 +646,7 @@ def go_back_to_chat():
     user_data["current_page"] = "chat"
     return gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), gr.update(visible=True), gr.update(visible=False)
 
-# Report Generation (Same as before)
+# Report Generation
 def generate_report():
     global conversation_state
     if not conversation_state["symptom"] and not conversation_state["session_history"]:
@@ -769,6 +776,80 @@ def create_interface():
         title="🏥 MedMind - AI Medical Symptom Checker", 
         theme=gr.themes.Soft(),
         css="""
+/* Fullscreen Welcome Image */
+.welcome-image-fullscreen {
+    width: 100vw !important;
+    height: 100vh !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    display: block !important;
+}
+
+.welcome-content-overlay {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(0, 0, 0, 0.4) !important;
+}
+
+.welcome-text {
+    text-align: center !important;
+    color: white !important;
+    padding: 2rem !important;
+    max-width: 600px !important;
+}
+
+.welcome-text h1 {
+    font-size: 4rem !important;
+    font-weight: bold !important;
+    margin-bottom: 1rem !important;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8) !important;
+}
+
+.welcome-text p {
+    font-size: 1.2rem !important;
+    margin-bottom: 2rem !important;
+    line-height: 1.6 !important;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8) !important;
+}
+/* Teal Button Styling - Moved even further down */
+button.explore-btn-red {
+    position: fixed !important;
+    bottom: 8% !important;
+    right: 12% !important;
+    background: #20b2aa !important;
+    color: white !important;
+    border: none !important;
+    padding: 15px 40px !important;
+    font-size: 1.1rem !important;
+    font-weight: bold !important;
+    border-radius: 25px !important;
+    cursor: pointer !important;
+    transition: all 0.3s ease !important;
+    text-transform: uppercase !important;
+    letter-spacing: 1px !important;
+    box-shadow: 0 4px 15px rgba(32, 178, 170, 0.4) !important;
+    z-index: 9999 !important;
+    pointer-events: auto !important;
+    min-width: 280px !important;
+}
+
+button.explore-btn-red:hover {
+    background: #1a9e96 !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(32, 178, 170, 0.6) !important;
+}
+
 /* BEAUTIFUL WELCOME PAGE STYLING */
 .welcome-page {
     position: fixed !important;
@@ -822,57 +903,6 @@ def create_interface():
     overflow: hidden !important;
 }
 
-.welcome-image {
-    width: 100vw !important;
-    height: 100vh !important;
-    object-fit: cover !important;
-    object-position: center !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    display: block !important;
-}
-
-.welcome-button-overlay {
-    position: absolute !important;
-    bottom: 8% !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    z-index: 1000 !important;
-    pointer-events: auto !important;
-}
-
-button.welcome-button {
-    background: linear-gradient(135deg, #00897b, #00695c, #004d40) !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 25px !important;
-    padding: 1.2rem 3rem !important;
-    font-size: 1.3rem !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 2px !important;
-    box-shadow: 0 8px 25px rgba(0, 137, 123, 0.4) !important;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    cursor: pointer !important;
-    position: relative !important;
-    z-index: 9999 !important;
-    pointer-events: auto !important;
-    display: inline-block !important;
-    min-width: 320px !important;
-    backdrop-filter: blur(10px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-}
-
-button.welcome-button:hover {
-    transform: translateY(-3px) scale(1.05) !important;
-    box-shadow: 0 15px 35px rgba(0, 137, 123, 0.6) !important;
-    background: linear-gradient(135deg, #004d40, #00251a, #000000) !important;
-    letter-spacing: 3px !important;
-}
-
 /* ALL OTHER PAGES */
 .landing-page, 
 .login-page, 
@@ -886,7 +916,7 @@ button.welcome-button:hover {
     position: relative !important;
 }
 
-/* FIXED LANDING PAGE STYLING WITH CLICKABLE BUTTON */
+/* LANDING PAGE STYLING */
 .landing-page {
     background: linear-gradient(135deg, 
         rgba(59, 130, 246, 0.1), 
@@ -1012,7 +1042,7 @@ button.welcome-button:hover {
     z-index: 1000;
 }
 
-/* FIXED BUTTON STYLING - ENSURING IT'S CLICKABLE */
+/* BUTTON STYLING */
 button.cta-button {
     background: linear-gradient(135deg, #3b82f6, #8b5cf6, #ec4899) !important;
     color: white !important;
@@ -1039,7 +1069,7 @@ button.cta-button:hover {
     background: linear-gradient(135deg, #1e40af, #7c3aed, #be185d) !important;
 }
 
-/* Enhanced styling for other pages (same as before) */
+/* Enhanced styling for other pages */
 .login-page {
     background-image: url('https://images.unsplash.com/photo-1563986768609-322da13575f3?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80');
     background-size: cover;
@@ -1375,19 +1405,27 @@ footer, .footer, .gradio-container > div:nth-child(2) {
 """
     ) as app:
         
-        # Page 0: BEAUTIFUL WELCOME PAGE WITH FULLSCREEN IMAGE
+        # Page 0: BEAUTIFUL WELCOME PAGE WITH FULLSCREEN IMAGE AND RED BUTTON
         with gr.Group(visible=True, elem_classes=["welcome-page"]) as welcome_page:
-            gr.HTML("""
+            gr.HTML(f"""
             <div class="welcome-image-container">
-                <img src="https://ideogram.ai/assets/image/lossless/response/mRdPS4ANT7aeP887fI4WNw" 
-                     alt="Healthcare & Medical" class="welcome-image">
-                <div class="welcome-button-overlay">
+                <img src="data:image/jpeg;base64,{image_base64}" 
+                     alt="Healthcare & Medical" class="welcome-image-fullscreen">
+                <div class="welcome-content-overlay">
+                    <div class="welcome-text">
+                       
+                    </div>
                 </div>
             </div>
             """)
-            welcome_start_btn = gr.Button("🚀 Explore Health Solutions", elem_classes=["welcome-button"], size="lg", variant="primary")
-        
-        # Page 1: ORIGINAL LANDING PAGE - EXACTLY AS IT WAS
+            
+            # Red button positioned with CSS
+            welcome_start_btn = gr.Button("🚀 EXPLORE HEALTH SOLUTIONS", 
+                                        elem_classes=["explore-btn-red"], 
+                                        size="lg", 
+                                        variant="primary")
+
+        # Page 1: LANDING PAGE
         with gr.Group(visible=False, elem_classes=["landing-page"]) as landing_page:
             gr.HTML("""
             <div class="landing-hero">
@@ -1438,12 +1476,10 @@ footer, .footer, .gradio-container > div:nth-child(2) {
                 </div>
             </div>
             """)
-            # PROPERLY STRUCTURED BUTTON WITH FIXED Z-INDEX
+            
             with gr.Row(elem_classes=["hero-cta"]):
                 get_started_btn = gr.Button("🚀 Get Started - Free Medical Analysis", elem_classes=["cta-button"], size="lg", variant="primary")
 
-        # [Rest of the pages remain EXACTLY the same - preserving all functionality]
-        
         # Page 2: Login Form
         with gr.Group(visible=False, elem_classes=["login-page"]) as login_page:
             gr.HTML("""
@@ -1518,7 +1554,7 @@ footer, .footer, .gradio-container > div:nth-child(2) {
             age_status = gr.Textbox(label="Status", interactive=False, visible=True)
             gr.HTML("</div>")
         
-        # Page 5: Chat Interface WITH ORIGINAL FUNCTIONALITY
+        # Page 5: Chat Interface
         with gr.Group(visible=False, elem_classes=["chat-page"]) as chat_page:
             gr.HTML("""
             <div class="chat-container">
@@ -1534,7 +1570,6 @@ footer, .footer, .gradio-container > div:nth-child(2) {
                 label="🌍 Medical Consultation Language"
             )
             
-            # ORIGINAL CHAT INTERFACE WITH ADVANCED FUNCTIONALITY
             chatbot = gr.Chatbot(
                 height=450, 
                 label="🤖 Advanced Medical AI Assistant",
@@ -1573,8 +1608,8 @@ footer, .footer, .gradio-container > div:nth-child(2) {
             
             gr.HTML("</div>")
         
-        # EVENT HANDLERS - UPDATED for welcome page
-        # Welcome page to landing page navigation
+        # EVENT HANDLERS
+        # Red button navigation
         welcome_start_btn.click(
             fn=go_to_landing,
             inputs=None,
@@ -1588,7 +1623,7 @@ footer, .footer, .gradio-container > div:nth-child(2) {
             outputs=[welcome_page, landing_page, login_page, gender_page, age_page, chat_page, report_page]
         )
         
-        # Event Handlers - Forward Navigation (all remain same)
+        # Forward Navigation
         login_btn.click(
             fn=login_signup,
             inputs=[username_input, password_input],
@@ -1607,7 +1642,7 @@ footer, .footer, .gradio-container > div:nth-child(2) {
             outputs=[age_status, welcome_page, landing_page, login_page, gender_page, age_page, chat_page, report_page]
         )
         
-        # Event Handlers - Back Navigation
+        # Back Navigation
         back_to_landing_btn.click(
             fn=go_back_to_landing,
             outputs=[welcome_page, landing_page, login_page, gender_page, age_page, chat_page, report_page]
@@ -1633,7 +1668,7 @@ footer, .footer, .gradio-container > div:nth-child(2) {
             outputs=[welcome_page, landing_page, login_page, gender_page, age_page, chat_page, report_page]
         )
         
-        # ORIGINAL CHAT FUNCTIONALITY - EXACTLY AS BEFORE
+        # Chat Functionality
         def update_language_and_chat(message, history, language):
             global USER_PREFERRED_LANGUAGE
             lang_code = LANGUAGE_MAPPING.get(language, "en")
@@ -1654,7 +1689,7 @@ footer, .footer, .gradio-container > div:nth-child(2) {
             outputs=[chatbot, msg_input]
         )
         
-        # Report Generation (same as before)
+        # Report Generation
         report_btn.click(
             fn=generate_report,
             outputs=[report_output, welcome_page, landing_page, login_page, gender_page, age_page, chat_page, report_page]
@@ -1673,10 +1708,10 @@ footer, .footer, .gradio-container > div:nth-child(2) {
             fn=clear_history,
             outputs=[report_output]
         )
-    
+
         return app
 
-# Launch the Enhanced App with Beautiful Welcome Page
+# Launch the Enhanced App
 if __name__ == "__main__":
     print("🏥 Starting MedMind with BEAUTIFUL WELCOME PAGE...")
     print("✨ NEW: Stunning fullscreen welcome page with medical image!")
@@ -1698,3 +1733,5 @@ if __name__ == "__main__":
         )
     except Exception as e:
         print(f"❌ Error launching MedMind: {e}")
+
+
